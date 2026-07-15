@@ -439,13 +439,14 @@ class AlbumController extends Controller
         $parentAlbum = Album::getByHash($hash);
         $newFolderName = $request->name;
 
-        $path = "images$parentAlbum->path$newFolderName";
-        if (Storage::exists($path))
+        $path = "$parentAlbum->path$newFolderName/";
+        $localPath = "images$path";
+        if (Storage::exists($localPath))
             throw new ApiException(409, 'Album with this internal name already exist');
 
         $name = $request->customName ?? basename($path);
 
-        Storage::createDirectory($path);
+        Storage::createDirectory($localPath);
         $newAlbum = Album::create([
             'name' => $name,
             'path' => $path,
@@ -558,7 +559,7 @@ class AlbumController extends Controller
         $path = storage_path("app/og/{$hashOrAlias}.png");
 
         // Если файл уже существует и не устарел — возвращаем его
-        if (file_exists($path) && now()->diffInMinutes(Carbon::createFromTimestamp(filemtime($path))) < 60) {
+        if (file_exists($path) && now()->diffInMinutes(Carbon::createFromTimestamp(filemtime($path)), absolute: true) < 60) {
             return response()->file($path, ['Content-Type' => 'image/png']);
         }
 
